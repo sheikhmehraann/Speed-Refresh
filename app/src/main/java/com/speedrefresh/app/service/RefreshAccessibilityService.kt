@@ -6,7 +6,6 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.graphics.PixelFormat
 import android.hardware.display.DisplayManager
-import android.os.Build
 import android.provider.Settings
 import android.text.TextUtils
 import android.view.Display
@@ -174,20 +173,27 @@ class RefreshAccessibilityService : AccessibilityService() {
         val view = overlayView ?: return
         val params = overlayParams ?: return
         val targetF = if (targetRate > 0) targetRate.toFloat() else 0f
-        val rangeChanged = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            params.preferredMinDisplayRefreshRate != targetF ||
-                params.preferredMaxDisplayRefreshRate != targetF
-        } else {
-            false
+        if (params.preferredDisplayModeId == modeId && params.preferredRefreshRate == targetF) {
+            return
         }
-        if (params.preferredDisplayModeId == modeId && !rangeChanged) return
         params.preferredDisplayModeId = modeId
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            params.preferredMinDisplayRefreshRate = targetF
-            params.preferredMaxDisplayRefreshRate = targetF
-        }
+        params.preferredRefreshRate = targetF
+        setHiddenRefreshRange(params, targetF)
         try {
             windowManager?.updateViewLayout(view, params)
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun setHiddenRefreshRange(params: WindowManager.LayoutParams, rate: Float) {
+        try {
+            val minField = WindowManager.LayoutParams::class.java.getField("preferredMinDisplayRefreshRate")
+            minField.setFloat(params, rate)
+        } catch (_: Exception) {
+        }
+        try {
+            val maxField = WindowManager.LayoutParams::class.java.getField("preferredMaxDisplayRefreshRate")
+            maxField.setFloat(params, rate)
         } catch (_: Exception) {
         }
     }
