@@ -1,4 +1,4 @@
-package com.mehraann.speedrefresh.ui.screen
+package com.speedrefresh.app.ui.screen
 
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -32,6 +32,7 @@ import androidx.compose.material.icons.filled.Security
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LargeTopAppBar
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -43,12 +44,13 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.mehraann.speedrefresh.BuildConfig
-import com.mehraann.speedrefresh.data.BackendMode
-import com.mehraann.speedrefresh.data.BackendStatus
-import com.mehraann.speedrefresh.data.ThemeMode
-import com.mehraann.speedrefresh.ui.component.SegmentedColumn
-import com.mehraann.speedrefresh.ui.component.SegmentedItem
+import com.speedrefresh.app.BuildConfig
+import com.speedrefresh.app.data.BackendMode
+import com.speedrefresh.app.data.BackendStatus
+import com.speedrefresh.app.data.PaletteStyle
+import com.speedrefresh.app.data.ThemeMode
+import com.speedrefresh.app.ui.component.SegmentedColumn
+import com.speedrefresh.app.ui.component.SegmentedItem
 
 private const val REPO_URL = "https://github.com/sheikhmehraann/Speed-Refresh"
 
@@ -58,10 +60,11 @@ fun SettingsScreen(
     backendMode: BackendMode,
     backendStatus: BackendStatus,
     themeMode: ThemeMode,
+    paletteStyle: PaletteStyle,
     modeCount: Int,
     onSelectBackend: (BackendMode) -> Unit,
     onRequestShizuku: () -> Unit,
-    onCycleTheme: () -> Unit,
+    onOpenTheme: () -> Unit,
     onShowMessage: (String) -> Unit
 ) {
     val context = LocalContext.current
@@ -78,8 +81,8 @@ fun SettingsScreen(
                     )
                 },
                 colors = TopAppBarDefaults.largeTopAppBarColors(
-                    containerColor = androidx.compose.material3.MaterialTheme.colorScheme.surface,
-                    scrolledContainerColor = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerLow
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainerLow
                 ),
                 windowInsets = WindowInsets.safeDrawing.only(
                     WindowInsetsSides.Top + WindowInsetsSides.Horizontal
@@ -201,20 +204,21 @@ fun SettingsScreen(
             )
 
             SegmentedColumn(
-                title = "Appearance",
+                title = "Personalization",
                 items = listOf(
                     { shape ->
                         SegmentedItem(
                             title = "Theme",
-                            subtitle = when (themeMode) {
-                                ThemeMode.SYSTEM -> "Follow system"
-                                ThemeMode.LIGHT -> "Light"
-                                ThemeMode.DARK -> "Dark"
-                                ThemeMode.AMOLED -> "AMOLED Black"
-                            },
+                            subtitle = "${themeMode.label} / ${paletteStyle.label}",
                             shape = shape,
                             icon = Icons.Filled.Palette,
-                            onClick = onCycleTheme
+                            trailing = {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                    contentDescription = null
+                                )
+                            },
+                            onClick = onOpenTheme
                         )
                     }
                 )

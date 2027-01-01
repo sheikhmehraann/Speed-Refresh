@@ -1,4 +1,4 @@
-package com.mehraann.speedrefresh.data
+package com.speedrefresh.app.data
 
 import android.Manifest
 import android.content.ComponentName
@@ -6,12 +6,14 @@ import android.content.Context
 import android.content.ServiceConnection
 import android.content.pm.PackageManager
 import android.hardware.display.DisplayManager
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import android.provider.Settings
 import android.view.Display
-import com.mehraann.speedrefresh.BuildConfig
-import com.mehraann.speedrefresh.IShellService
-import com.mehraann.speedrefresh.service.ShizukuShellService
+import com.speedrefresh.app.BuildConfig
+import com.speedrefresh.app.IShellService
+import com.speedrefresh.app.service.ShizukuShellService
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -19,6 +21,10 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import rikka.shizuku.Shizuku
+import java.io.BufferedReader
+import java.io.DataOutputStream
+import java.io.InputStreamReader
+import java.util.UUID
 import kotlin.math.roundToInt
 
 data class DisplayRefreshInfo(
@@ -38,9 +44,17 @@ data class BackendStatus(
 
 class RefreshRateController(private val context: Context) {
 
+    private val rootMutex = Mutex()
+    private var rootProcess: Process? = null
+    private var rootWriter: DataOutputStream? = null
+    private var rootReader: BufferedReader? = null
+
     private val shizukuMutex = Mutex()
     private var cachedShellService: IShellService? = null
     private var activeConnection: ServiceConnection? = null
+
+    private val displayManager = context.getSystemService(DisplayManager::class.java)
+    private var displayListener: DisplayManager.DisplayListener? = null
 
     private val serviceArgs = Shizuku.UserServiceArgs(
         ComponentName(context.packageName, ShizukuShellService::class.java.name)
@@ -51,7 +65,6 @@ class RefreshRateController(private val context: Context) {
         .version(BuildConfig.VERSION_CODE)
 
     fun queryDisplayInfo(): DisplayRefreshInfo {
-        val displayManager = context.getSystemService(DisplayManager::class.java)
         val display = displayManager?.getDisplay(Display.DEFAULT_DISPLAY)
         val modes = display?.supportedModes ?: emptyArray()
 
@@ -81,8 +94,29 @@ class RefreshRateController(private val context: Context) {
         )
     }
 
+    fun registerDisplayListener(onChanged: (DisplayRefreshInfo) -> Unit) {
+        if (displayListener != null) return
+        val listener = object : DisplayManager.DisplayListener {
+            override fun onDisplayAdded(displayId: Int) {}
+            override fun onDisplayRemoved(displayId: Int) {}
+            override fun onDisplayChanged(displayId: Int) {
+                if (displayId == Display.DEFAULT_DISPLAY) {
+                    onChanged(queryDisplayInfo())
+                }
+            }
+        }
+        displayListener = listener
+        displayManager?.registerDisplayListener(listener, Handler(Looper.getMainLooper()))
+    }
+
+    fun unregisterDisplayListener() {
+        val listener = displayListener ?: return
+        displayListener = null
+        displayManager?.unregisterDisplayListener(listener)
+    }
+
     suspend fun checkBackendStatus(): BackendStatus = withContext(Dispatchers.IO) {
-        val hasRoot = checkRootAccess()
+        val hasRoot = ensureRootShell()
         val shizukuRunning = try {
             Shizuku.pingBinder()
         } catch (_: Exception) {
@@ -92,6 +126,9 @@ class RefreshRateController(private val context: Context) {
             Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
         } catch (_: Exception) {
             false
+        }
+        if (shizukuGranted) {
+            getOrBindShizukuService()
         }
         val canWrite = Settings.System.canWrite(context)
         val hasSecure = context.checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) ==
@@ -129,23 +166,32 @@ class RefreshRateController(private val context: Context) {
             else -> 0
         }
 
+        // Write system settings in-process if permitted (avoids slow app_process spawns)
+        val wroteInProcess = tryWriteSettingsInProcess(rate, onePlusValue)
+
         val script = buildString {
-            append("service call SurfaceFlinger 1035 i32 ").append(modeIndex).append("; ")
-            append("settings put system user_refresh_rate ").append(rate).append("; ")
-            append("settings put system peak_refresh_rate ").append(rate).append("; ")
-            append("settings put system min_refresh_rate ").append(rate).append("; ")
-            append("settings put secure miui_refresh_rate ").append(rate).append("; ")
-            append("settings put global oneplus_screen_refresh_rate ").append(onePlusValue)
+            append("service call SurfaceFlinger 1035 i32 ").append(modeIndex)
+            if (!wroteInProcess) {
+                append("; (")
+                append("settings put system user_refresh_rate ").append(rate).append("; ")
+                append("settings put system peak_refresh_rate ").append(rate).append("; ")
+                append("settings put system min_refresh_rate ").append(rate).append("; ")
+                append("settings put secure miui_refresh_rate ").append(rate).append("; ")
+                append("settings put global oneplus_screen_refresh_rate ").append(onePlusValue)
+                append(") >/dev/null 2>&1 &")
+            }
         }
 
         when (backend) {
-            BackendMode.ROOT -> executeRoot(script)
-            BackendMode.SHIZUKU -> executeShizuku(script)
+            BackendMode.ROOT -> executeRootFast(script)
+            BackendMode.SHIZUKU -> executeShizukuFast(script)
             BackendMode.ADB -> applyDirectSettings(rate, onePlusValue)
         }
     }
 
     fun release() {
+        unregisterDisplayListener()
+        closeRootShell()
         val conn = activeConnection ?: return
         activeConnection = null
         cachedShellService = null
@@ -155,25 +201,86 @@ class RefreshRateController(private val context: Context) {
         }
     }
 
-    private fun checkRootAccess(): Boolean {
+    private suspend fun ensureRootShell(): Boolean = rootMutex.withLock {
+        val existing = rootProcess
+        if (existing != null && existing.isAlive) {
+            return true
+        }
+        return openRootShellLocked()
+    }
+
+    private fun openRootShellLocked(): Boolean {
+        closeRootShellLocked()
         return try {
-            val process = Runtime.getRuntime().exec(arrayOf("su", "-c", "id"))
-            process.waitFor() == 0
+            val process = ProcessBuilder("su").redirectErrorStream(true).start()
+            val writer = DataOutputStream(process.outputStream)
+            val reader = BufferedReader(InputStreamReader(process.inputStream))
+            val marker = "__SU_OK_${UUID.randomUUID()}__"
+            writer.writeBytes("id && echo $marker\n")
+            writer.flush()
+            var ok = false
+            while (true) {
+                val line = reader.readLine() ?: break
+                if (line.contains(marker)) {
+                    ok = true
+                    break
+                }
+            }
+            if (ok) {
+                rootProcess = process
+                rootWriter = writer
+                rootReader = reader
+                true
+            } else {
+                process.destroy()
+                false
+            }
         } catch (_: Exception) {
             false
         }
     }
 
-    private fun executeRoot(script: String): Result<Unit> {
-        return try {
-            val process = Runtime.getRuntime().exec(arrayOf("su", "-c", script))
-            val code = process.waitFor()
-            if (code == 0) {
-                Result.success(Unit)
-            } else {
-                Result.failure(IllegalStateException("su exited with code $code"))
+    private fun closeRootShell() {
+        closeRootShellLocked()
+    }
+
+    private fun closeRootShellLocked() {
+        try {
+            rootWriter?.close()
+        } catch (_: Exception) {
+        }
+        try {
+            rootReader?.close()
+        } catch (_: Exception) {
+        }
+        try {
+            rootProcess?.destroy()
+        } catch (_: Exception) {
+        }
+        rootProcess = null
+        rootWriter = null
+        rootReader = null
+    }
+
+    private suspend fun executeRootFast(script: String): Result<Unit> = rootMutex.withLock {
+        if (rootProcess == null || rootProcess?.isAlive != true) {
+            if (!openRootShellLocked()) {
+                return Result.failure(IllegalStateException("Root access denied"))
             }
+        }
+        return try {
+            val writer = rootWriter ?: return Result.failure(IllegalStateException("Root shell unavailable"))
+            val reader = rootReader ?: return Result.failure(IllegalStateException("Root shell unavailable"))
+            val marker = "__DONE_${UUID.randomUUID()}__"
+            writer.writeBytes("$script\necho $marker\n")
+            writer.flush()
+            while (true) {
+                val line = reader.readLine() ?: break
+                if (line.contains(marker)) break
+            }
+            Result.success(Unit)
         } catch (e: Exception) {
+            closeRootShellLocked()
             Result.failure(e)
         }
     }
@@ -208,7 +315,7 @@ class RefreshRateController(private val context: Context) {
         withTimeoutOrNull(3000L) { deferred.await() }
     }
 
-    private suspend fun executeShizuku(script: String): Result<Unit> {
+    private suspend fun executeShizukuFast(script: String): Result<Unit> {
         val running = try {
             Shizuku.pingBinder()
         } catch (_: Exception) {
@@ -235,6 +342,24 @@ class RefreshRateController(private val context: Context) {
         }
     }
 
+    private fun tryWriteSettingsInProcess(rate: Int, onePlusValue: Int): Boolean {
+        val resolver = context.contentResolver
+        val canWriteSystem = Settings.System.canWrite(context)
+        val hasSecure = context.checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) ==
+            PackageManager.PERMISSION_GRANTED
+        if (!hasSecure) return false
+        return try {
+            Settings.System.putInt(resolver, "user_refresh_rate", rate)
+            Settings.System.putFloat(resolver, "peak_refresh_rate", rate.toFloat())
+            Settings.System.putFloat(resolver, "min_refresh_rate", rate.toFloat())
+            Settings.Secure.putInt(resolver, "miui_refresh_rate", rate)
+            Settings.Global.putInt(resolver, "oneplus_screen_refresh_rate", onePlusValue)
+            canWriteSystem || hasSecure
+        } catch (_: Exception) {
+            false
+        }
+    }
+
     private fun applyDirectSettings(rate: Int, onePlusValue: Int): Result<Unit> {
         val resolver = context.contentResolver
         val canWriteSystem = Settings.System.canWrite(context)
@@ -248,11 +373,9 @@ class RefreshRateController(private val context: Context) {
         }
 
         return try {
-            if (canWriteSystem || hasSecure) {
-                Settings.System.putInt(resolver, "user_refresh_rate", rate)
-                Settings.System.putFloat(resolver, "peak_refresh_rate", rate.toFloat())
-                Settings.System.putFloat(resolver, "min_refresh_rate", rate.toFloat())
-            }
+            Settings.System.putInt(resolver, "user_refresh_rate", rate)
+            Settings.System.putFloat(resolver, "peak_refresh_rate", rate.toFloat())
+            Settings.System.putFloat(resolver, "min_refresh_rate", rate.toFloat())
             if (hasSecure) {
                 Settings.Secure.putInt(resolver, "miui_refresh_rate", rate)
                 Settings.Global.putInt(resolver, "oneplus_screen_refresh_rate", onePlusValue)

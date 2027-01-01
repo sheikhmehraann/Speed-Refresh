@@ -1,9 +1,11 @@
-package com.mehraann.speedrefresh.ui.component
+package com.speedrefresh.app.ui.component
 
+import android.os.Build
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -25,21 +27,32 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.layer.GraphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -54,18 +67,28 @@ data class NavTabItem(
 fun FrostedBottomBar(
     items: List<NavTabItem>,
     selectedIndex: Int,
+    backdropLayer: GraphicsLayer?,
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val barShape = CircleShape
-    val glassSurface = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.78f)
+    val isDark = MaterialTheme.colorScheme.background.red < 0.5f
+    val glassTint = MaterialTheme.colorScheme.surfaceContainer.copy(
+        alpha = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && backdropLayer != null) {
+            if (isDark) 0.52f else 0.62f
+        } else {
+            0.84f
+        }
+    )
     val rimBrush = Brush.verticalGradient(
         colors = listOf(
-            Color.White.copy(alpha = 0.28f),
-            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.18f),
-            Color.White.copy(alpha = 0.08f)
+            Color.White.copy(alpha = if (isDark) 0.24f else 0.65f),
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.22f),
+            Color.White.copy(alpha = if (isDark) 0.08f else 0.30f)
         )
     )
+    var barOriginY by remember { mutableStateOf(0f) }
+    var barOriginX by remember { mutableStateOf(0f) }
 
     Box(
         modifier = modifier
@@ -78,80 +101,107 @@ fun FrostedBottomBar(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(64.dp)
+                .onGloballyPositioned { coords ->
+                    val pos = coords.positionInRoot()
+                    barOriginX = pos.x
+                    barOriginY = pos.y
+                }
                 .shadow(
-                    elevation = 16.dp,
+                    elevation = 18.dp,
                     shape = barShape,
-                    ambientColor = Color.Black.copy(alpha = 0.22f),
-                    spotColor = Color.Black.copy(alpha = 0.22f)
+                    ambientColor = Color.Black.copy(alpha = 0.24f),
+                    spotColor = Color.Black.copy(alpha = 0.24f)
                 )
                 .clip(barShape)
-                .background(glassSurface)
-                .border(width = 1.dp, brush = rimBrush, shape = barShape)
-                .padding(4.dp)
         ) {
-            val tabWidth = maxWidth / items.size
-            val indicatorOffset by animateDpAsState(
-                targetValue = tabWidth * selectedIndex,
-                animationSpec = spring(
-                    dampingRatio = Spring.DampingRatioLowBouncy,
-                    stiffness = Spring.StiffnessMediumLow
-                ),
-                label = "navIndicator"
-            )
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && backdropLayer != null) {
+                Canvas(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .blur(26.dp)
+                ) {
+                    drawContext.transform.translate(-barOriginX, -barOriginY)
+                    drawLayer(backdropLayer)
+                }
+            }
 
             Box(
                 modifier = Modifier
-                    .offset(x = indicatorOffset)
-                    .width(tabWidth)
-                    .fillMaxHeight()
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.88f))
-            )
-
-            Row(
-                modifier = Modifier.fillMaxSize(),
-                verticalAlignment = Alignment.CenterVertically
+                    .fillMaxSize()
+                    .background(glassTint)
+                    .border(width = 1.dp, brush = rimBrush, shape = barShape)
+                    .padding(4.dp)
             ) {
-                items.forEachIndexed { index, item ->
-                    val selected = index == selectedIndex
-                    val tint by animateColorAsState(
-                        targetValue = if (selected) {
-                            MaterialTheme.colorScheme.onSecondaryContainer
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                        label = "navTint"
-                    )
-                    val interactionSource = remember { MutableInteractionSource() }
+                val innerWidth = maxWidth - 8.dp
+                val tabWidth = innerWidth / items.size
+                val indicatorOffset by animateDpAsState(
+                    targetValue = tabWidth * selectedIndex,
+                    animationSpec = spring(
+                        dampingRatio = Spring.DampingRatioLowBouncy,
+                        stiffness = Spring.StiffnessMediumLow
+                    ),
+                    label = "navIndicator"
+                )
 
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
-                            .clip(CircleShape)
-                            .clickable(
-                                interactionSource = interactionSource,
-                                indication = null,
-                                onClick = { onSelect(index) }
-                            ),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        Icon(
-                            imageVector = if (selected) item.selectedIcon else item.unselectedIcon,
-                            contentDescription = item.label,
-                            tint = tint,
-                            modifier = Modifier.size(22.dp)
+                Box(
+                    modifier = Modifier
+                        .offset(x = indicatorOffset)
+                        .width(tabWidth)
+                        .fillMaxHeight()
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.85f))
+                        .border(
+                            width = 0.8.dp,
+                            color = Color.White.copy(alpha = if (isDark) 0.14f else 0.45f),
+                            shape = CircleShape
                         )
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Text(
-                            text = item.label,
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                            color = tint,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxSize(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    items.forEachIndexed { index, item ->
+                        val selected = index == selectedIndex
+                        val tint by animateColorAsState(
+                            targetValue = if (selected) {
+                                MaterialTheme.colorScheme.onSecondaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                            label = "navTint"
                         )
+                        val interactionSource = remember { MutableInteractionSource() }
+
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .clip(CircleShape)
+                                .clickable(
+                                    interactionSource = interactionSource,
+                                    indication = null,
+                                    onClick = { onSelect(index) }
+                                ),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            Icon(
+                                imageVector = if (selected) item.selectedIcon else item.unselectedIcon,
+                                contentDescription = item.label,
+                                tint = tint,
+                                modifier = Modifier.size(22.dp)
+                            )
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                text = item.label,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                                color = tint,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     }
                 }
             }
@@ -259,6 +309,45 @@ fun SegmentedItem(
                 Box(contentAlignment = Alignment.Center) {
                     trailing()
                 }
+            }
+        }
+    }
+}
+
+@Composable
+fun SegmentedDropdownItem(
+    title: String,
+    items: List<String>,
+    selectedIndex: Int,
+    shape: Shape,
+    icon: ImageVector? = null,
+    onItemSelected: (Int) -> Unit
+) {
+    var expanded by remember { mutableStateOf(false) }
+
+    Box {
+        SegmentedItem(
+            title = title,
+            subtitle = items.getOrNull(selectedIndex),
+            shape = shape,
+            icon = icon,
+            onClick = { expanded = true }
+        )
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false }
+        ) {
+            items.forEachIndexed { index, label ->
+                DropdownMenuItem(
+                    text = { Text(label) },
+                    trailingIcon = if (index == selectedIndex) {
+                        { Icon(Icons.Filled.Check, contentDescription = null) }
+                    } else null,
+                    onClick = {
+                        expanded = false
+                        onItemSelected(index)
+                    }
+                )
             }
         }
     }

@@ -1,4 +1,4 @@
-package com.mehraann.speedrefresh.ui.screen
+package com.speedrefresh.app.ui.screen
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -40,12 +40,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.mehraann.speedrefresh.data.BackendMode
-import com.mehraann.speedrefresh.data.BackendStatus
-import com.mehraann.speedrefresh.data.DisplayRefreshInfo
-import com.mehraann.speedrefresh.ui.component.SegmentedColumn
-import com.mehraann.speedrefresh.ui.component.SegmentedItem
-import com.mehraann.speedrefresh.ui.component.StatusTag
+import com.speedrefresh.app.data.BackendMode
+import com.speedrefresh.app.data.BackendStatus
+import com.speedrefresh.app.data.DisplayRefreshInfo
+import com.speedrefresh.app.ui.component.SegmentedColumn
+import com.speedrefresh.app.ui.component.SegmentedItem
+import com.speedrefresh.app.ui.component.StatusTag
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

@@ -1,4 +1,4 @@
-package com.mehraann.speedrefresh.data
+package com.speedrefresh.app.data
 
 import android.content.Context
 import android.content.SharedPreferences
@@ -9,11 +9,23 @@ enum class BackendMode {
     ADB
 }
 
-enum class ThemeMode {
-    SYSTEM,
-    LIGHT,
-    DARK,
-    AMOLED
+enum class ThemeMode(val label: String) {
+    SYSTEM("System"),
+    LIGHT("Light"),
+    DARK("Dark"),
+    AMOLED("AMOLED")
+}
+
+enum class PaletteStyle(val label: String) {
+    TONAL_SPOT("Tonal Spot"),
+    NEUTRAL("Neutral"),
+    VIBRANT("Vibrant"),
+    EXPRESSIVE("Expressive"),
+    RAINBOW("Rainbow"),
+    FRUIT_SALAD("Fruit Salad"),
+    MONOCHROME("Monochrome"),
+    FIDELITY("Fidelity"),
+    CONTENT("Content")
 }
 
 class AppPreferences(context: Context) {
@@ -37,6 +49,21 @@ class AppPreferences(context: Context) {
         }
         set(value) {
             prefs.edit().putString("theme_mode", value.name).apply()
+        }
+
+    var keyColor: Int
+        get() = prefs.getInt("key_color", 0)
+        set(value) {
+            prefs.edit().putInt("key_color", value).apply()
+        }
+
+    var paletteStyle: PaletteStyle
+        get() {
+            val name = prefs.getString("palette_style", PaletteStyle.TONAL_SPOT.name)
+            return PaletteStyle.entries.firstOrNull { it.name == name } ?: PaletteStyle.TONAL_SPOT
+        }
+        set(value) {
+            prefs.edit().putString("palette_style", value.name).apply()
         }
 
     var lastSelectedRate: Int

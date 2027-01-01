@@ -1,6 +1,6 @@
-package com.mehraann.speedrefresh.service
+package com.speedrefresh.app.service
 
-import com.mehraann.speedrefresh.IShellService
+import com.speedrefresh.app.IShellService
 import kotlin.system.exitProcess
 
 class ShizukuShellService : IShellService.Stub() {
