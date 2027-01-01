@@ -1,9 +1,10 @@
 package com.speedrefresh.app.ui.screen
 
-import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
@@ -22,7 +23,6 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -30,9 +30,9 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.contentColorFor
-import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -58,7 +58,7 @@ fun HomeScreen(
     onSelectRate: (Int) -> Unit,
     onOpenSettings: () -> Unit
 ) {
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
+    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
 
     val backendReady = when (backendMode) {
         BackendMode.ROOT -> backendStatus.hasRoot
@@ -83,14 +83,15 @@ fun HomeScreen(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
         topBar = {
-            LargeTopAppBar(
+            TopAppBar(
                 title = {
                     Text(
                         text = "Speed Refresh",
+                        style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.SemiBold
                     )
                 },
-                colors = TopAppBarDefaults.largeTopAppBarColors(
+                colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.surfaceContainer,
                     scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer
                 ),
@@ -131,11 +132,29 @@ fun HomeScreen(
                         )
                     },
                     headlineContent = {
-                        Text(
-                            text = "${displayInfo.activeRate} Hz Active",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold
-                        )
+                        Row(
+                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "${displayInfo.activeRate} Hz Active",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            StatusTag(
+                                text = backendLabel,
+                                containerColor = if (backendReady) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.error
+                                },
+                                contentColor = if (backendReady) {
+                                    MaterialTheme.colorScheme.onPrimary
+                                } else {
+                                    MaterialTheme.colorScheme.onError
+                                }
+                            )
+                        }
                     },
                     supportingContent = {
                         Text(
@@ -145,21 +164,6 @@ fun HomeScreen(
                                 "Backend not ready. Tap to configure in Settings."
                             },
                             style = MaterialTheme.typography.bodyMedium
-                        )
-                    },
-                    trailingContent = {
-                        StatusTag(
-                            text = backendLabel,
-                            containerColor = if (backendReady) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                MaterialTheme.colorScheme.error
-                            },
-                            contentColor = if (backendReady) {
-                                MaterialTheme.colorScheme.onPrimary
-                            } else {
-                                MaterialTheme.colorScheme.onError
-                            }
                         )
                     },
                     colors = ListItemDefaults.colors(
@@ -206,37 +210,6 @@ fun HomeScreen(
                         )
                     }
                 }
-            )
-
-            SegmentedColumn(
-                title = "Device",
-                outerCornerDp = cardCornerRadius,
-                items = listOf(
-                    { shape ->
-                        SegmentedItem(
-                            title = "Device Model",
-                            subtitle = "${Build.MANUFACTURER} ${Build.MODEL}",
-                            shape = shape,
-                            icon = AppIcons.Layers
-                        )
-                    },
-                    { shape ->
-                        SegmentedItem(
-                            title = "Android Version",
-                            subtitle = "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})",
-                            shape = shape,
-                            icon = AppIcons.Terminal
-                        )
-                    },
-                    { shape ->
-                        SegmentedItem(
-                            title = "Display Modes",
-                            subtitle = "${displayInfo.modeCount} hardware modes reported",
-                            shape = shape,
-                            icon = AppIcons.Speed
-                        )
-                    }
-                )
             )
 
             Spacer(
