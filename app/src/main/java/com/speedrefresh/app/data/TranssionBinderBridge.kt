@@ -28,6 +28,20 @@ object TranssionBinderBridge {
         val binder = getDisplayBinder()
             ?: return Result.failure(IllegalStateException("Display binder service unavailable"))
 
+        val memcBundle = Bundle().apply {
+            putString("scene_name", "hdr_memc_scene")
+            putString("hdr_memc_which_feature", "memc_feature")
+            putInt("hdr_memc_state", if (rate > 0) 1 else 2)
+            putInt("hdr_memc_refresh_rate", if (rate > 0) rate else -1)
+            putBoolean("hdr_memc_force_rf", rate > 0)
+            putString("pkg_name", packageName)
+        }
+
+        val memcResult = transactUpdateScene(binder, memcBundle)
+        if (memcResult.isFailure) {
+            return memcResult
+        }
+
         val gameBundle = Bundle().apply {
             putString("scene_name", "game_scene")
             putInt("game_state", if (rate > 0) 1 else 0)
@@ -36,11 +50,7 @@ object TranssionBinderBridge {
             }
             putString("pkg_name", packageName)
         }
-
-        val gameResult = transactUpdateScene(binder, gameBundle)
-        if (gameResult.isFailure) {
-            return gameResult
-        }
+        transactUpdateScene(binder, gameBundle)
 
         if (rate >= 144) {
             val peakBundle = Bundle().apply {
@@ -65,12 +75,22 @@ object TranssionBinderBridge {
         val binder = getDisplayBinder()
             ?: return Result.failure(IllegalStateException("Display binder service unavailable"))
 
+        val memcBundle = Bundle().apply {
+            putString("scene_name", "hdr_memc_scene")
+            putString("hdr_memc_which_feature", "memc_feature")
+            putInt("hdr_memc_state", 2)
+            putInt("hdr_memc_refresh_rate", -1)
+            putBoolean("hdr_memc_force_rf", false)
+            putString("pkg_name", packageName)
+        }
+        val result = transactUpdateScene(binder, memcBundle)
+
         val gameBundle = Bundle().apply {
             putString("scene_name", "game_scene")
             putInt("game_state", 0)
             putString("pkg_name", packageName)
         }
-        val result = transactUpdateScene(binder, gameBundle)
+        transactUpdateScene(binder, gameBundle)
 
         val restoreBundle = Bundle().apply {
             putString("scene_name", "auto_peak_144_scene")
