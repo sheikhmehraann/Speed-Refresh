@@ -64,12 +64,14 @@ fun HomeScreen(
         BackendMode.ROOT -> backendStatus.hasRoot
         BackendMode.SHIZUKU -> backendStatus.shizukuRunning && backendStatus.shizukuGranted
         BackendMode.ADB -> backendStatus.canWriteSettings || backendStatus.hasWriteSecureSettings
+        BackendMode.TRANSSION -> backendStatus.transsionBinderAvailable
     }
 
     val backendLabel = when (backendMode) {
         BackendMode.ROOT -> "ROOT"
         BackendMode.SHIZUKU -> "SHIZUKU"
         BackendMode.ADB -> "ADB"
+        BackendMode.TRANSSION -> "TRANSSION"
     }
 
     val statusContainerColor = if (backendReady) {

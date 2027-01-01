@@ -8,6 +8,7 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
 import android.view.Display
+import com.speedrefresh.app.service.RefreshAccessibilityService
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -31,7 +32,9 @@ data class BackendStatus(
     val shizukuRunning: Boolean = false,
     val shizukuGranted: Boolean = false,
     val canWriteSettings: Boolean = false,
-    val hasWriteSecureSettings: Boolean = false
+    val hasWriteSecureSettings: Boolean = false,
+    val transsionBinderAvailable: Boolean = false,
+    val accessibilityEnabled: Boolean = false
 )
 
 class RefreshRateController(private val context: Context) {
@@ -119,13 +122,17 @@ class RefreshRateController(private val context: Context) {
         val canWrite = Settings.System.canWrite(context)
         val hasSecure = context.checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) ==
             PackageManager.PERMISSION_GRANTED
+        val transsionBinder = TranssionBinderBridge.isAvailable()
+        val accessibility = RefreshAccessibilityService.isEnabled(context)
 
         BackendStatus(
             hasRoot = hasRoot,
             shizukuRunning = shizukuRunning,
             shizukuGranted = shizukuGranted,
             canWriteSettings = canWrite,
-            hasWriteSecureSettings = hasSecure
+            hasWriteSecureSettings = hasSecure,
+            transsionBinderAvailable = transsionBinder,
+            accessibilityEnabled = accessibility
         )
     }
 
@@ -165,6 +172,7 @@ class RefreshRateController(private val context: Context) {
             BackendMode.ROOT -> executeRootFast(script)
             BackendMode.SHIZUKU -> executeShizukuProcess(script)
             BackendMode.ADB -> applyDirectSettings(rate, onePlusValue)
+            BackendMode.TRANSSION -> applyTranssionNoRoot(rate)
         }
     }
 
@@ -312,5 +320,12 @@ class RefreshRateController(private val context: Context) {
         } catch (e: Exception) {
             Result.failure(e)
         }
+    }
+
+    private fun applyTranssionNoRoot(rate: Int): Result<Unit> {
+        AppPreferences(context).transsionGlobalRate = rate
+        val result = TranssionBinderBridge.applyScene(context.packageName, rate)
+        RefreshAccessibilityService.requestReapply()
+        return result
     }
 }

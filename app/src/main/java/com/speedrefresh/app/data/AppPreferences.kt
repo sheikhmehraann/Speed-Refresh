@@ -6,7 +6,8 @@ import android.content.SharedPreferences
 enum class BackendMode {
     ROOT,
     SHIZUKU,
-    ADB
+    ADB,
+    TRANSSION
 }
 
 enum class ThemeMode(val label: String) {
@@ -76,5 +77,11 @@ class AppPreferences(context: Context) {
         get() = prefs.getInt("card_corner_radius", 16)
         set(value) {
             prefs.edit().putInt("card_corner_radius", value).apply()
+        }
+
+    var transsionGlobalRate: Int
+        get() = prefs.getInt("transsion_global_rate", 0)
+        set(value) {
+            prefs.edit().putInt("transsion_global_rate", value).apply()
         }
 }

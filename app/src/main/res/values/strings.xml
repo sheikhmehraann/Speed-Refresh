@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Speed Refresh</string>
+    <string name="accessibility_service_description">Monitors foreground apps to apply per-app refresh rates without root or ADB.</string>
 </resources>

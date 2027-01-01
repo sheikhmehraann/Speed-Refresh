@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.SnackbarHost
@@ -44,9 +45,13 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.speedrefresh.app.data.AppPreferences
 import com.speedrefresh.app.data.BackendStatus
+import com.speedrefresh.app.data.InstalledAppInfo
+import com.speedrefresh.app.data.PerAppStore
 import com.speedrefresh.app.data.RefreshRateController
+import com.speedrefresh.app.service.RefreshAccessibilityService
 import com.speedrefresh.app.ui.component.FrostedBottomBar
 import com.speedrefresh.app.ui.component.NavTabItem
+import com.speedrefresh.app.ui.screen.AppsScreen
 import com.speedrefresh.app.ui.screen.HomeScreen
 import com.speedrefresh.app.ui.screen.SettingsScreen
 import com.speedrefresh.app.ui.screen.ThemeScreen
@@ -58,6 +63,7 @@ class MainActivity : ComponentActivity() {
 
     private lateinit var controller: RefreshRateController
     private lateinit var prefs: AppPreferences
+    private lateinit var perAppStore: PerAppStore
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -65,11 +71,13 @@ class MainActivity : ComponentActivity() {
 
         controller = RefreshRateController(this)
         prefs = AppPreferences(this)
+        perAppStore = PerAppStore(this)
 
         setContent {
             SpeedRefreshApp(
                 controller = controller,
-                prefs = prefs
+                prefs = prefs,
+                perAppStore = perAppStore
             )
         }
     }
@@ -83,17 +91,21 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun SpeedRefreshApp(
     controller: RefreshRateController,
-    prefs: AppPreferences
+    prefs: AppPreferences,
+    perAppStore: PerAppStore
 ) {
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     val lifecycleOwner = LocalLifecycleOwner.current
-    val pagerState = rememberPagerState(pageCount = { 2 })
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val pagerState = rememberPagerState(pageCount = { 3 })
     val backdropLayer = rememberGraphicsLayer()
 
     var showThemeScreen by rememberSaveable { mutableStateOf(false) }
     var displayInfo by remember { mutableStateOf(controller.queryDisplayInfo()) }
     var backendStatus by remember { mutableStateOf(BackendStatus()) }
+    var installedApps by remember { mutableStateOf<List<InstalledAppInfo>>(emptyList()) }
+    var perAppRates by remember { mutableStateOf(perAppStore.getAll()) }
     var backendMode by remember { mutableStateOf(prefs.backendMode) }
     var themeMode by remember { mutableStateOf(prefs.themeMode) }
     var keyColor by remember { mutableIntStateOf(prefs.keyColor) }
@@ -113,6 +125,9 @@ private fun SpeedRefreshApp(
 
     LaunchedEffect(Unit) {
         backendStatus = controller.checkBackendStatus()
+        installedApps = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            PerAppStore.queryLaunchableApps(context)
+        }
     }
 
     DisposableEffect(lifecycleOwner) {
@@ -167,6 +182,11 @@ private fun SpeedRefreshApp(
                 label = "Home",
                 selectedIcon = Icons.Filled.Home,
                 unselectedIcon = Icons.Filled.Home
+            ),
+            NavTabItem(
+                label = "Apps",
+                selectedIcon = Icons.Filled.Apps,
+                unselectedIcon = Icons.Filled.Apps
             ),
             NavTabItem(
                 label = "Settings",
@@ -262,8 +282,21 @@ private fun SpeedRefreshApp(
                                 },
                                 onOpenSettings = {
                                     scope.launch {
-                                        pagerState.animateScrollToPage(1)
+                                        pagerState.animateScrollToPage(2)
                                     }
+                                }
+                            )
+                        } else if (page == 1) {
+                            AppsScreen(
+                                apps = installedApps,
+                                perAppRates = perAppRates,
+                                supportedRates = displayInfo.displayRates,
+                                accessibilityEnabled = backendStatus.accessibilityEnabled,
+                                cardCornerRadius = cardCornerRadius,
+                                onSetAppRate = { pkg, rate ->
+                                    perAppStore.setRate(pkg, rate)
+                                    perAppRates = perAppStore.getAll()
+                                    RefreshAccessibilityService.requestReapply()
                                 }
                             )
                         } else {

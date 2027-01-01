@@ -184,6 +184,45 @@ fun SettingsScreen(
                         )
                     },
                     { shape ->
+                        val transsionSubtitle = when {
+                            !backendStatus.transsionBinderAvailable -> "Display binder service unavailable"
+                            backendStatus.accessibilityEnabled -> "Binder ready, Accessibility active"
+                            else -> "Binder ready, enable Accessibility for per-app"
+                        }
+                        SegmentedItem(
+                            title = "Transsion No-Root",
+                            subtitle = transsionSubtitle,
+                            shape = shape,
+                            icon = AppIcons.Speed,
+                            trailing = {
+                                RadioButton(
+                                    selected = backendMode == BackendMode.TRANSSION,
+                                    onClick = { onSelectBackend(BackendMode.TRANSSION) }
+                                )
+                            },
+                            onClick = { onSelectBackend(BackendMode.TRANSSION) }
+                        )
+                    },
+                    { shape ->
+                        SegmentedItem(
+                            title = "Accessibility Service",
+                            subtitle = if (backendStatus.accessibilityEnabled) {
+                                "Enabled for foreground per-app control"
+                            } else {
+                                "Tap to enable in Accessibility Settings"
+                            },
+                            shape = shape,
+                            icon = AppIcons.Shield,
+                            trailing = {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                    contentDescription = null
+                                )
+                            },
+                            onClick = { openAccessibilitySettings(context) }
+                        )
+                    },
+                    { shape ->
                         val grantCmd =
                             "adb shell pm grant ${context.packageName} android.permission.WRITE_SECURE_SETTINGS"
                         SegmentedItem(
@@ -260,6 +299,14 @@ fun SettingsScreen(
                 )
             )
         }
+    }
+}
+
+private fun openAccessibilitySettings(context: Context) {
+    try {
+        val intent = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
+        context.startActivity(intent)
+    } catch (_: Exception) {
     }
 }
 
