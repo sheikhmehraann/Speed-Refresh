@@ -45,7 +45,6 @@ import com.speedrefresh.app.data.ThemeMode
 import com.speedrefresh.app.ui.component.AppIcons
 import com.speedrefresh.app.ui.component.SegmentedColumn
 import com.speedrefresh.app.ui.component.SegmentedItem
-import com.speedrefresh.app.ui.component.SegmentedSwitchItem
 
 private const val REPO_URL = "https://github.com/sheikhmehraann/Speed-Refresh"
 
@@ -57,11 +56,9 @@ fun SettingsScreen(
     themeMode: ThemeMode,
     paletteStyle: PaletteStyle,
     cardCornerRadius: Int,
-    autoApplyOnLaunch: Boolean,
     modeCount: Int,
     onSelectBackend: (BackendMode) -> Unit,
     onRequestShizuku: () -> Unit,
-    onToggleAutoApply: (Boolean) -> Unit,
     onOpenTheme: () -> Unit,
     onShowMessage: (String) -> Unit
 ) {
@@ -222,16 +219,6 @@ fun SettingsScreen(
                                 )
                             },
                             onClick = onOpenTheme
-                        )
-                    },
-                    { shape ->
-                        SegmentedSwitchItem(
-                            title = "Auto-apply on Launch",
-                            subtitle = "Re-apply saved refresh rate when opening app",
-                            checked = autoApplyOnLaunch,
-                            shape = shape,
-                            icon = AppIcons.Speed,
-                            onCheckedChange = onToggleAutoApply
                         )
                     }
                 )

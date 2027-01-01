@@ -100,34 +100,25 @@ private fun SpeedRefreshApp(
     var paletteStyle by remember { mutableStateOf(prefs.paletteStyle) }
     var floatingBottomBar by remember { mutableStateOf(prefs.floatingBottomBar) }
     var cardCornerRadius by remember { mutableIntStateOf(prefs.cardCornerRadius) }
-    var autoApplyOnLaunch by remember { mutableStateOf(prefs.autoApplyOnLaunch) }
-    var selectedRate by remember {
-        val saved = prefs.lastSelectedRate
-        mutableIntStateOf(if (saved > 0) saved else displayInfo.activeRate)
-    }
+    var selectedRate by remember { mutableIntStateOf(displayInfo.activeRate) }
 
     fun refreshStateAsync() {
-        displayInfo = controller.queryDisplayInfo()
+        val info = controller.queryDisplayInfo()
+        displayInfo = info
+        selectedRate = info.activeRate
         scope.launch {
             backendStatus = controller.checkBackendStatus()
         }
     }
 
     LaunchedEffect(Unit) {
-        val status = controller.checkBackendStatus()
-        backendStatus = status
-        if (autoApplyOnLaunch && prefs.lastSelectedRate > 0) {
-            controller.applyRefreshRate(
-                rate = prefs.lastSelectedRate,
-                systemRates = displayInfo.systemRates,
-                backend = backendMode
-            )
-        }
+        backendStatus = controller.checkBackendStatus()
     }
 
     DisposableEffect(lifecycleOwner) {
         controller.registerDisplayListener { updated ->
             displayInfo = updated
+            selectedRate = updated.activeRate
         }
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
@@ -255,7 +246,6 @@ private fun SpeedRefreshApp(
                                 cardCornerRadius = cardCornerRadius,
                                 onSelectRate = { rate ->
                                     selectedRate = rate
-                                    prefs.lastSelectedRate = rate
                                     scope.launch {
                                         val result = controller.applyRefreshRate(
                                             rate = rate,
@@ -283,7 +273,6 @@ private fun SpeedRefreshApp(
                                 themeMode = themeMode,
                                 paletteStyle = paletteStyle,
                                 cardCornerRadius = cardCornerRadius,
-                                autoApplyOnLaunch = autoApplyOnLaunch,
                                 modeCount = displayInfo.modeCount,
                                 onSelectBackend = { mode ->
                                     backendMode = mode
@@ -292,10 +281,6 @@ private fun SpeedRefreshApp(
                                 },
                                 onRequestShizuku = {
                                     controller.requestShizukuPermission()
-                                },
-                                onToggleAutoApply = { enabled ->
-                                    autoApplyOnLaunch = enabled
-                                    prefs.autoApplyOnLaunch = enabled
                                 },
                                 onOpenTheme = { showThemeScreen = true },
                                 onShowMessage = { msg ->

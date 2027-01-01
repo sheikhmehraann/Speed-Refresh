@@ -73,20 +73,8 @@ class AppPreferences(context: Context) {
         }
 
     var cardCornerRadius: Int
-        get() = prefs.getInt("card_corner_radius", 18)
+        get() = prefs.getInt("card_corner_radius", 16)
         set(value) {
             prefs.edit().putInt("card_corner_radius", value).apply()
-        }
-
-    var autoApplyOnLaunch: Boolean
-        get() = prefs.getBoolean("auto_apply_on_launch", false)
-        set(value) {
-            prefs.edit().putBoolean("auto_apply_on_launch", value).apply()
-        }
-
-    var lastSelectedRate: Int
-        get() = prefs.getInt("last_selected_rate", -1)
-        set(value) {
-            prefs.edit().putInt("last_selected_rate", value).apply()
         }
 }
