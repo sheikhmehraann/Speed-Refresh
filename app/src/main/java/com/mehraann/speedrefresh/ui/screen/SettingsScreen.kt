@@ -1,4 +1,4 @@
-package com.mehraann.grefresh.ui.screen
+package com.mehraann.speedrefresh.ui.screen
 
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -8,76 +8,88 @@ import android.net.Uri
 import android.provider.Settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Adb
 import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.Palette
-import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Security
-import androidx.compose.material.icons.filled.Vibration
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.mehraann.grefresh.BuildConfig
-import com.mehraann.grefresh.data.BackendMode
-import com.mehraann.grefresh.data.BackendStatus
-import com.mehraann.grefresh.data.ThemeMode
-import com.mehraann.grefresh.ui.component.SegmentedColumn
-import com.mehraann.grefresh.ui.component.SegmentedItem
-import com.mehraann.grefresh.ui.component.SegmentedSwitchItem
+import com.mehraann.speedrefresh.BuildConfig
+import com.mehraann.speedrefresh.data.BackendMode
+import com.mehraann.speedrefresh.data.BackendStatus
+import com.mehraann.speedrefresh.data.ThemeMode
+import com.mehraann.speedrefresh.ui.component.SegmentedColumn
+import com.mehraann.speedrefresh.ui.component.SegmentedItem
+
+private const val REPO_URL = "https://github.com/sheikhmehraann/Speed-Refresh"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
     backendMode: BackendMode,
     backendStatus: BackendStatus,
-    hapticEnabled: Boolean,
     themeMode: ThemeMode,
     modeCount: Int,
-    bottomPadding: PaddingValues,
     onSelectBackend: (BackendMode) -> Unit,
     onRequestShizuku: () -> Unit,
-    onToggleHaptic: (Boolean) -> Unit,
     onCycleTheme: () -> Unit,
-    onResetDefault: () -> Unit,
     onShowMessage: (String) -> Unit
 ) {
     val context = LocalContext.current
-    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
 
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
-            TopAppBar(
+            LargeTopAppBar(
                 title = {
                     Text(
                         text = "Settings",
                         fontWeight = FontWeight.SemiBold
                     )
                 },
+                colors = TopAppBarDefaults.largeTopAppBarColors(
+                    containerColor = androidx.compose.material3.MaterialTheme.colorScheme.surface,
+                    scrolledContainerColor = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerLow
+                ),
+                windowInsets = WindowInsets.safeDrawing.only(
+                    WindowInsetsSides.Top + WindowInsetsSides.Horizontal
+                ),
                 scrollBehavior = scrollBehavior
             )
-        }
+        },
+        contentWindowInsets = WindowInsets.safeDrawing.only(
+            WindowInsetsSides.Top + WindowInsetsSides.Horizontal
+        )
     ) { innerPadding ->
         Column(
             modifier = Modifier
@@ -85,7 +97,7 @@ fun SettingsScreen(
                 .padding(innerPadding)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             SegmentedColumn(
                 title = "Privilege Backend",
@@ -189,18 +201,8 @@ fun SettingsScreen(
             )
 
             SegmentedColumn(
-                title = "Preferences",
+                title = "Appearance",
                 items = listOf(
-                    { shape ->
-                        SegmentedSwitchItem(
-                            title = "Haptic Feedback",
-                            subtitle = "Vibrate when selecting a refresh rate",
-                            checked = hapticEnabled,
-                            shape = shape,
-                            icon = Icons.Filled.Vibration,
-                            onCheckedChange = onToggleHaptic
-                        )
-                    },
                     { shape ->
                         SegmentedItem(
                             title = "Theme",
@@ -214,15 +216,6 @@ fun SettingsScreen(
                             icon = Icons.Filled.Palette,
                             onClick = onCycleTheme
                         )
-                    },
-                    { shape ->
-                        SegmentedItem(
-                            title = "Reset to System Default",
-                            subtitle = "Clear peak and min refresh rate overrides",
-                            shape = shape,
-                            icon = Icons.Filled.RestartAlt,
-                            onClick = onResetDefault
-                        )
                     }
                 )
             )
@@ -235,7 +228,14 @@ fun SettingsScreen(
                             title = "Speed Refresh",
                             subtitle = "Version ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
                             shape = shape,
-                            icon = Icons.Filled.Info
+                            icon = Icons.Filled.Info,
+                            trailing = {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                    contentDescription = null
+                                )
+                            },
+                            onClick = { openRepoUrl(context) }
                         )
                     },
                     { shape ->
@@ -249,7 +249,11 @@ fun SettingsScreen(
                 )
             )
 
-            Spacer(modifier = Modifier.height(bottomPadding.calculateBottomPadding() + 12.dp))
+            Spacer(
+                modifier = Modifier.height(
+                    96.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+                )
+            )
         }
     }
 }
@@ -260,6 +264,14 @@ private fun openWriteSettingsPage(context: Context) {
             Settings.ACTION_MANAGE_WRITE_SETTINGS,
             Uri.parse("package:${context.packageName}")
         )
+        context.startActivity(intent)
+    } catch (_: Exception) {
+    }
+}
+
+private fun openRepoUrl(context: Context) {
+    try {
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(REPO_URL))
         context.startActivity(intent)
     } catch (_: Exception) {
     }

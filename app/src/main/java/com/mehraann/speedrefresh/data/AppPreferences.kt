@@ -1,4 +1,4 @@
-package com.mehraann.grefresh.data
+package com.mehraann.speedrefresh.data
 
 import android.content.Context
 import android.content.SharedPreferences
@@ -37,12 +37,6 @@ class AppPreferences(context: Context) {
         }
         set(value) {
             prefs.edit().putString("theme_mode", value.name).apply()
-        }
-
-    var hapticEnabled: Boolean
-        get() = prefs.getBoolean("haptic_enabled", true)
-        set(value) {
-            prefs.edit().putBoolean("haptic_enabled", value).apply()
         }
 
     var lastSelectedRate: Int

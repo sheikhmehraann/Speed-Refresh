@@ -1,3 +1,3 @@
--keep class com.mehraann.grefresh.IShellService { *; }
--keep class com.mehraann.grefresh.IShellService$Stub { *; }
--keep class com.mehraann.grefresh.service.ShizukuShellService { *; }
+-keep class com.mehraann.speedrefresh.IShellService { *; }
+-keep class com.mehraann.speedrefresh.IShellService$Stub { *; }
+-keep class com.mehraann.speedrefresh.service.ShizukuShellService { *; }

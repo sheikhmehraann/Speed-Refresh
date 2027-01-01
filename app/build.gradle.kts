@@ -5,15 +5,15 @@ plugins {
 }
 
 android {
-    namespace = "com.mehraann.grefresh"
+    namespace = "com.mehraann.speedrefresh"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.mehraann.grefresh"
+        applicationId = "com.mehraann.speedrefresh"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "2.0"
+        versionCode = 3
+        versionName = "2.1"
     }
 
     buildTypes {

@@ -1,4 +1,4 @@
-package com.mehraann.grefresh.ui.theme
+package com.mehraann.speedrefresh.ui.theme
 
 import android.app.Activity
 import android.os.Build
@@ -14,7 +14,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.view.WindowInsetsControllerCompat
-import com.mehraann.grefresh.data.ThemeMode
+import com.mehraann.speedrefresh.data.ThemeMode
 
 private val FallbackDarkColors = darkColorScheme(
     primary = Color(0xFF9CD67D),
