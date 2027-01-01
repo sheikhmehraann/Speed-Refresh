@@ -17,10 +17,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Speed
-import androidx.compose.material.icons.outlined.RadioButtonUnchecked
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.Warning
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LargeTopAppBar
@@ -43,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import com.speedrefresh.app.data.BackendMode
 import com.speedrefresh.app.data.BackendStatus
 import com.speedrefresh.app.data.DisplayRefreshInfo
+import com.speedrefresh.app.ui.component.AppIcons
 import com.speedrefresh.app.ui.component.SegmentedColumn
 import com.speedrefresh.app.ui.component.SegmentedItem
 import com.speedrefresh.app.ui.component.StatusTag
@@ -54,6 +53,7 @@ fun HomeScreen(
     selectedRate: Int,
     backendMode: BackendMode,
     backendStatus: BackendStatus,
+    cardCornerRadius: Int,
     onSelectRate: (Int) -> Unit,
     onOpenSettings: () -> Unit
 ) {
@@ -98,9 +98,7 @@ fun HomeScreen(
                 scrollBehavior = scrollBehavior
             )
         },
-        contentWindowInsets = WindowInsets.safeDrawing.only(
-            WindowInsetsSides.Top + WindowInsetsSides.Horizontal
-        )
+        contentWindowInsets = WindowInsets(0, 0, 0, 0)
     ) { innerPadding ->
         Column(
             modifier = Modifier
@@ -110,11 +108,13 @@ fun HomeScreen(
                 .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            Spacer(modifier = Modifier.height(4.dp))
+
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 color = statusContainerColor,
                 contentColor = statusContentColor,
-                shape = RoundedCornerShape(20.dp),
+                shape = RoundedCornerShape(cardCornerRadius.dp),
                 onClick = {
                     if (!backendReady) onOpenSettings()
                 }
@@ -123,7 +123,7 @@ fun HomeScreen(
                     modifier = Modifier.padding(vertical = 6.dp),
                     leadingContent = {
                         Icon(
-                            imageVector = if (backendReady) Icons.Rounded.CheckCircle else Icons.Rounded.Warning,
+                            imageVector = if (backendReady) Icons.Filled.CheckCircle else Icons.Filled.Warning,
                             contentDescription = null
                         )
                     },
@@ -171,6 +171,7 @@ fun HomeScreen(
 
             SegmentedColumn(
                 title = "Supported Refresh Rates",
+                outerCornerDp = cardCornerRadius,
                 items = displayInfo.displayRates.map { rate ->
                     { shape ->
                         val isSelected = selectedRate == rate
@@ -178,7 +179,7 @@ fun HomeScreen(
                             title = "$rate Hz",
                             subtitle = rateDescription(rate),
                             shape = shape,
-                            icon = Icons.Filled.Speed,
+                            icon = AppIcons.Speed,
                             containerColor = if (isSelected) {
                                 MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
                             } else {
@@ -192,7 +193,7 @@ fun HomeScreen(
                                     )
                                 } else {
                                     Icon(
-                                        imageVector = Icons.Outlined.RadioButtonUnchecked,
+                                        imageVector = AppIcons.CircleUnchecked,
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -206,7 +207,7 @@ fun HomeScreen(
 
             Spacer(
                 modifier = Modifier.height(
-                    96.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+                    104.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
                 )
             )
         }

@@ -1,3 +1,7 @@
 -keep class com.speedrefresh.app.IShellService { *; }
 -keep class com.speedrefresh.app.IShellService$Stub { *; }
 -keep class com.speedrefresh.app.service.ShizukuShellService { *; }
+-keep class rikka.shizuku.** { *; }
+-keep class moe.shizuku.** { *; }
+-keepclassmembers class * extends android.os.IInterface { *; }
+-keepclassmembers class * extends android.os.Binder { *; }

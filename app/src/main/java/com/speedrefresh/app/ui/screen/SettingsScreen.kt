@@ -22,13 +22,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Adb
-import androidx.compose.material.icons.filled.AdminPanelSettings
-import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Layers
-import androidx.compose.material.icons.filled.Palette
-import androidx.compose.material.icons.filled.Security
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LargeTopAppBar
@@ -49,8 +43,10 @@ import com.speedrefresh.app.data.BackendMode
 import com.speedrefresh.app.data.BackendStatus
 import com.speedrefresh.app.data.PaletteStyle
 import com.speedrefresh.app.data.ThemeMode
+import com.speedrefresh.app.ui.component.AppIcons
 import com.speedrefresh.app.ui.component.SegmentedColumn
 import com.speedrefresh.app.ui.component.SegmentedItem
+import com.speedrefresh.app.ui.component.SegmentedSwitchItem
 
 private const val REPO_URL = "https://github.com/sheikhmehraann/Speed-Refresh"
 
@@ -61,9 +57,12 @@ fun SettingsScreen(
     backendStatus: BackendStatus,
     themeMode: ThemeMode,
     paletteStyle: PaletteStyle,
+    cardCornerRadius: Int,
+    autoApplyOnLaunch: Boolean,
     modeCount: Int,
     onSelectBackend: (BackendMode) -> Unit,
     onRequestShizuku: () -> Unit,
+    onToggleAutoApply: (Boolean) -> Unit,
     onOpenTheme: () -> Unit,
     onShowMessage: (String) -> Unit
 ) {
@@ -90,9 +89,7 @@ fun SettingsScreen(
                 scrollBehavior = scrollBehavior
             )
         },
-        contentWindowInsets = WindowInsets.safeDrawing.only(
-            WindowInsetsSides.Top + WindowInsetsSides.Horizontal
-        )
+        contentWindowInsets = WindowInsets(0, 0, 0, 0)
     ) { innerPadding ->
         Column(
             modifier = Modifier
@@ -102,8 +99,11 @@ fun SettingsScreen(
                 .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            Spacer(modifier = Modifier.height(4.dp))
+
             SegmentedColumn(
                 title = "Privilege Backend",
+                outerCornerDp = cardCornerRadius,
                 items = listOf(
                     { shape ->
                         SegmentedItem(
@@ -114,7 +114,7 @@ fun SettingsScreen(
                                 "Root binary not detected or denied"
                             },
                             shape = shape,
-                            icon = Icons.Filled.AdminPanelSettings,
+                            icon = AppIcons.Terminal,
                             trailing = {
                                 RadioButton(
                                     selected = backendMode == BackendMode.ROOT,
@@ -134,7 +134,7 @@ fun SettingsScreen(
                             title = "Shizuku",
                             subtitle = shizukuSubtitle,
                             shape = shape,
-                            icon = Icons.Filled.Security,
+                            icon = AppIcons.Shield,
                             trailing = {
                                 RadioButton(
                                     selected = backendMode == BackendMode.SHIZUKU,
@@ -164,7 +164,7 @@ fun SettingsScreen(
                             title = "ADB / System Settings",
                             subtitle = adbSubtitle,
                             shape = shape,
-                            icon = Icons.Filled.Adb,
+                            icon = AppIcons.Layers,
                             trailing = {
                                 RadioButton(
                                     selected = backendMode == BackendMode.ADB,
@@ -191,7 +191,7 @@ fun SettingsScreen(
                             title = "Copy ADB Grant Command",
                             subtitle = grantCmd,
                             shape = shape,
-                            icon = Icons.Filled.ContentCopy,
+                            icon = AppIcons.Copy,
                             onClick = {
                                 val clipboard =
                                     context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
@@ -205,13 +205,14 @@ fun SettingsScreen(
 
             SegmentedColumn(
                 title = "Personalization",
+                outerCornerDp = cardCornerRadius,
                 items = listOf(
                     { shape ->
                         SegmentedItem(
                             title = "Theme",
                             subtitle = "${themeMode.label} / ${paletteStyle.label}",
                             shape = shape,
-                            icon = Icons.Filled.Palette,
+                            icon = AppIcons.Palette,
                             trailing = {
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
@@ -220,12 +221,23 @@ fun SettingsScreen(
                             },
                             onClick = onOpenTheme
                         )
+                    },
+                    { shape ->
+                        SegmentedSwitchItem(
+                            title = "Auto-apply on Launch",
+                            subtitle = "Re-apply saved refresh rate when opening app",
+                            checked = autoApplyOnLaunch,
+                            shape = shape,
+                            icon = AppIcons.Speed,
+                            onCheckedChange = onToggleAutoApply
+                        )
                     }
                 )
             )
 
             SegmentedColumn(
                 title = "About",
+                outerCornerDp = cardCornerRadius,
                 items = listOf(
                     { shape ->
                         SegmentedItem(
@@ -247,7 +259,7 @@ fun SettingsScreen(
                             title = "Display Modes",
                             subtitle = "$modeCount hardware display modes reported",
                             shape = shape,
-                            icon = Icons.Filled.Layers
+                            icon = AppIcons.Layers
                         )
                     }
                 )
@@ -255,7 +267,7 @@ fun SettingsScreen(
 
             Spacer(
                 modifier = Modifier.height(
-                    96.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+                    104.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
                 )
             )
         }

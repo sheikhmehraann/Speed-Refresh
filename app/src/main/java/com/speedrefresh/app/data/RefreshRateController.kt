@@ -52,6 +52,7 @@ class RefreshRateController(private val context: Context) {
     private val shizukuMutex = Mutex()
     private var cachedShellService: IShellService? = null
     private var activeConnection: ServiceConnection? = null
+    private var selfPermissionsGranted = false
 
     private val displayManager = context.getSystemService(DisplayManager::class.java)
     private var displayListener: DisplayManager.DisplayListener? = null
@@ -128,8 +129,14 @@ class RefreshRateController(private val context: Context) {
             false
         }
         if (shizukuGranted) {
-            getOrBindShizukuService()
+            val service = getOrBindShizukuService()
+            if (service != null && !selfPermissionsGranted) {
+                grantSelfSettingsPermissionsViaShizuku(service)
+            }
+        } else if (hasRoot && !selfPermissionsGranted) {
+            grantSelfSettingsPermissionsViaRoot()
         }
+
         val canWrite = Settings.System.canWrite(context)
         val hasSecure = context.checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) ==
             PackageManager.PERMISSION_GRANTED
@@ -166,7 +173,6 @@ class RefreshRateController(private val context: Context) {
             else -> 0
         }
 
-        // Write system settings in-process if permitted (avoids slow app_process spawns)
         val wroteInProcess = tryWriteSettingsInProcess(rate, onePlusValue)
 
         val script = buildString {
@@ -178,7 +184,7 @@ class RefreshRateController(private val context: Context) {
                 append("settings put system min_refresh_rate ").append(rate).append("; ")
                 append("settings put secure miui_refresh_rate ").append(rate).append("; ")
                 append("settings put global oneplus_screen_refresh_rate ").append(onePlusValue)
-                append(") >/dev/null 2>&1 &")
+                append(") </dev/null >/dev/null 2>&1 &")
             }
         }
 
@@ -197,6 +203,27 @@ class RefreshRateController(private val context: Context) {
         cachedShellService = null
         try {
             Shizuku.unbindUserService(serviceArgs, conn, true)
+        } catch (_: Exception) {
+        }
+    }
+
+    private suspend fun grantSelfSettingsPermissionsViaRoot() {
+        val pkg = context.packageName
+        val cmd = "pm grant $pkg android.permission.WRITE_SECURE_SETTINGS >/dev/null 2>&1; " +
+            "appops set $pkg WRITE_SETTINGS allow >/dev/null 2>&1"
+        if (executeRootFast(cmd).isSuccess) {
+            selfPermissionsGranted = true
+        }
+    }
+
+    private fun grantSelfSettingsPermissionsViaShizuku(service: IShellService) {
+        val pkg = context.packageName
+        val cmd = "pm grant $pkg android.permission.WRITE_SECURE_SETTINGS >/dev/null 2>&1; " +
+            "appops set $pkg WRITE_SETTINGS allow >/dev/null 2>&1"
+        try {
+            if (service.runCommand(cmd)) {
+                selfPermissionsGranted = true
+            }
         } catch (_: Exception) {
         }
     }
@@ -312,7 +339,7 @@ class RefreshRateController(private val context: Context) {
 
         activeConnection = connection
         Shizuku.bindUserService(serviceArgs, connection)
-        withTimeoutOrNull(3000L) { deferred.await() }
+        withTimeoutOrNull(4000L) { deferred.await() }
     }
 
     private suspend fun executeShizukuFast(script: String): Result<Unit> {
@@ -344,7 +371,6 @@ class RefreshRateController(private val context: Context) {
 
     private fun tryWriteSettingsInProcess(rate: Int, onePlusValue: Int): Boolean {
         val resolver = context.contentResolver
-        val canWriteSystem = Settings.System.canWrite(context)
         val hasSecure = context.checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) ==
             PackageManager.PERMISSION_GRANTED
         if (!hasSecure) return false
@@ -354,7 +380,7 @@ class RefreshRateController(private val context: Context) {
             Settings.System.putFloat(resolver, "min_refresh_rate", rate.toFloat())
             Settings.Secure.putInt(resolver, "miui_refresh_rate", rate)
             Settings.Global.putInt(resolver, "oneplus_screen_refresh_rate", onePlusValue)
-            canWriteSystem || hasSecure
+            true
         } catch (_: Exception) {
             false
         }

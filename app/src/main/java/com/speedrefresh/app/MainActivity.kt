@@ -21,8 +21,6 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
@@ -100,6 +98,9 @@ private fun SpeedRefreshApp(
     var themeMode by remember { mutableStateOf(prefs.themeMode) }
     var keyColor by remember { mutableIntStateOf(prefs.keyColor) }
     var paletteStyle by remember { mutableStateOf(prefs.paletteStyle) }
+    var floatingBottomBar by remember { mutableStateOf(prefs.floatingBottomBar) }
+    var cardCornerRadius by remember { mutableIntStateOf(prefs.cardCornerRadius) }
+    var autoApplyOnLaunch by remember { mutableStateOf(prefs.autoApplyOnLaunch) }
     var selectedRate by remember {
         val saved = prefs.lastSelectedRate
         mutableIntStateOf(if (saved > 0) saved else displayInfo.activeRate)
@@ -113,7 +114,15 @@ private fun SpeedRefreshApp(
     }
 
     LaunchedEffect(Unit) {
-        backendStatus = controller.checkBackendStatus()
+        val status = controller.checkBackendStatus()
+        backendStatus = status
+        if (autoApplyOnLaunch && prefs.lastSelectedRate > 0) {
+            controller.applyRefreshRate(
+                rate = prefs.lastSelectedRate,
+                systemRates = displayInfo.systemRates,
+                backend = backendMode
+            )
+        }
     }
 
     DisposableEffect(lifecycleOwner) {
@@ -127,13 +136,21 @@ private fun SpeedRefreshApp(
         }
         lifecycleOwner.lifecycle.addObserver(observer)
 
-        val shizukuListener = Shizuku.OnRequestPermissionResultListener { _, grantResult ->
+        val shizukuPermListener = Shizuku.OnRequestPermissionResultListener { _, grantResult ->
             if (grantResult == PackageManager.PERMISSION_GRANTED) {
                 refreshStateAsync()
             }
         }
+        val binderReceivedListener = Shizuku.OnBinderReceivedListener {
+            refreshStateAsync()
+        }
+        val binderDeadListener = Shizuku.OnBinderDeadListener {
+            refreshStateAsync()
+        }
         try {
-            Shizuku.addRequestPermissionResultListener(shizukuListener)
+            Shizuku.addRequestPermissionResultListener(shizukuPermListener)
+            Shizuku.addBinderReceivedListenerSticky(binderReceivedListener)
+            Shizuku.addBinderDeadListener(binderDeadListener)
         } catch (_: Exception) {
         }
 
@@ -141,7 +158,9 @@ private fun SpeedRefreshApp(
             controller.unregisterDisplayListener()
             lifecycleOwner.lifecycle.removeObserver(observer)
             try {
-                Shizuku.removeRequestPermissionResultListener(shizukuListener)
+                Shizuku.removeRequestPermissionResultListener(shizukuPermListener)
+                Shizuku.removeBinderReceivedListener(binderReceivedListener)
+                Shizuku.removeBinderDeadListener(binderDeadListener)
             } catch (_: Exception) {
             }
         }
@@ -156,12 +175,12 @@ private fun SpeedRefreshApp(
             NavTabItem(
                 label = "Home",
                 selectedIcon = Icons.Filled.Home,
-                unselectedIcon = Icons.Outlined.Home
+                unselectedIcon = Icons.Filled.Home
             ),
             NavTabItem(
                 label = "Settings",
                 selectedIcon = Icons.Filled.Settings,
-                unselectedIcon = Icons.Outlined.Settings
+                unselectedIcon = Icons.Filled.Settings
             )
         )
     }
@@ -189,6 +208,8 @@ private fun SpeedRefreshApp(
                     themeMode = themeMode,
                     keyColor = keyColor,
                     paletteStyle = paletteStyle,
+                    floatingBottomBar = floatingBottomBar,
+                    cardCornerRadius = cardCornerRadius,
                     onSelectThemeMode = { mode ->
                         themeMode = mode
                         prefs.themeMode = mode
@@ -200,6 +221,14 @@ private fun SpeedRefreshApp(
                     onSelectPaletteStyle = { style ->
                         paletteStyle = style
                         prefs.paletteStyle = style
+                    },
+                    onToggleFloatingBar = { floating ->
+                        floatingBottomBar = floating
+                        prefs.floatingBottomBar = floating
+                    },
+                    onChangeCornerRadius = { radius ->
+                        cardCornerRadius = radius
+                        prefs.cardCornerRadius = radius
                     },
                     onBack = { showThemeScreen = false }
                 )
@@ -223,6 +252,7 @@ private fun SpeedRefreshApp(
                                 selectedRate = selectedRate,
                                 backendMode = backendMode,
                                 backendStatus = backendStatus,
+                                cardCornerRadius = cardCornerRadius,
                                 onSelectRate = { rate ->
                                     selectedRate = rate
                                     prefs.lastSelectedRate = rate
@@ -252,6 +282,8 @@ private fun SpeedRefreshApp(
                                 backendStatus = backendStatus,
                                 themeMode = themeMode,
                                 paletteStyle = paletteStyle,
+                                cardCornerRadius = cardCornerRadius,
+                                autoApplyOnLaunch = autoApplyOnLaunch,
                                 modeCount = displayInfo.modeCount,
                                 onSelectBackend = { mode ->
                                     backendMode = mode
@@ -260,6 +292,10 @@ private fun SpeedRefreshApp(
                                 },
                                 onRequestShizuku = {
                                     controller.requestShizukuPermission()
+                                },
+                                onToggleAutoApply = { enabled ->
+                                    autoApplyOnLaunch = enabled
+                                    prefs.autoApplyOnLaunch = enabled
                                 },
                                 onOpenTheme = { showThemeScreen = true },
                                 onShowMessage = { msg ->
@@ -282,6 +318,7 @@ private fun SpeedRefreshApp(
                     FrostedBottomBar(
                         items = navItems,
                         selectedIndex = pagerState.currentPage,
+                        floating = floatingBottomBar,
                         backdropLayer = backdropLayer,
                         onSelect = { index ->
                             scope.launch {

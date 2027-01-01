@@ -66,6 +66,24 @@ class AppPreferences(context: Context) {
             prefs.edit().putString("palette_style", value.name).apply()
         }
 
+    var floatingBottomBar: Boolean
+        get() = prefs.getBoolean("floating_bottom_bar", true)
+        set(value) {
+            prefs.edit().putBoolean("floating_bottom_bar", value).apply()
+        }
+
+    var cardCornerRadius: Int
+        get() = prefs.getInt("card_corner_radius", 18)
+        set(value) {
+            prefs.edit().putInt("card_corner_radius", value).apply()
+        }
+
+    var autoApplyOnLaunch: Boolean
+        get() = prefs.getBoolean("auto_apply_on_launch", false)
+        set(value) {
+            prefs.edit().putBoolean("auto_apply_on_launch", value).apply()
+        }
+
     var lastSelectedRate: Int
         get() = prefs.getInt("last_selected_rate", -1)
         set(value) {

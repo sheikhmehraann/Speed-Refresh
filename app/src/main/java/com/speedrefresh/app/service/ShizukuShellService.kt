@@ -1,9 +1,11 @@
 package com.speedrefresh.app.service
 
+import androidx.annotation.Keep
 import com.speedrefresh.app.IShellService
 import kotlin.system.exitProcess
 
-class ShizukuShellService : IShellService.Stub() {
+@Keep
+class ShizukuShellService @Keep constructor() : IShellService.Stub() {
 
     override fun runCommand(command: String): Boolean {
         return try {

@@ -4,7 +4,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -31,19 +30,15 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Brightness1
-import androidx.compose.material.icons.filled.Brightness3
-import androidx.compose.material.icons.filled.Brightness4
-import androidx.compose.material.icons.filled.Brightness7
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Style
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
@@ -56,7 +51,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
@@ -64,12 +58,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.speedrefresh.app.data.PaletteStyle
 import com.speedrefresh.app.data.ThemeMode
+import com.speedrefresh.app.ui.component.AppIcons
 import com.speedrefresh.app.ui.component.SegmentedColumn
 import com.speedrefresh.app.ui.component.SegmentedDropdownItem
+import com.speedrefresh.app.ui.component.SegmentedSwitchItem
 import com.speedrefresh.app.ui.theme.ColorButtonPalette
 import com.speedrefresh.app.ui.theme.buildKernelColorScheme
 import com.speedrefresh.app.ui.theme.keyColorOptions
 import com.speedrefresh.app.ui.theme.toColorButtonPalette
+import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -77,9 +74,13 @@ fun ThemeScreen(
     themeMode: ThemeMode,
     keyColor: Int,
     paletteStyle: PaletteStyle,
+    floatingBottomBar: Boolean,
+    cardCornerRadius: Int,
     onSelectThemeMode: (ThemeMode) -> Unit,
     onSelectKeyColor: (Int) -> Unit,
     onSelectPaletteStyle: (PaletteStyle) -> Unit,
+    onToggleFloatingBar: (Boolean) -> Unit,
+    onChangeCornerRadius: (Int) -> Unit,
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
@@ -125,19 +126,22 @@ fun ThemeScreen(
                 scrollBehavior = scrollBehavior
             )
         },
-        contentWindowInsets = WindowInsets.safeDrawing.only(
-            WindowInsetsSides.Top + WindowInsetsSides.Horizontal
-        )
+        contentWindowInsets = WindowInsets(0, 0, 0, 0)
     ) { innerPadding ->
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
-                .padding(horizontal = 16.dp),
+                .padding(innerPadding),
+            contentPadding = PaddingValues(
+                start = 16.dp,
+                end = 16.dp,
+                top = 8.dp,
+                bottom = 24.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+            ),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             item {
-                ThemePreviewCard()
+                ThemePreviewCard(cornerRadius = cardCornerRadius)
             }
 
             item {
@@ -159,7 +163,7 @@ fun ThemeScreen(
                     )
                     LazyRow(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        contentPadding = PaddingValues(horizontal = 4.dp)
+                        contentPadding = PaddingValues(horizontal = 2.dp)
                     ) {
                         items(allColors) { colorValue ->
                             val palette = swatches[colorValue]
@@ -178,13 +182,14 @@ fun ThemeScreen(
             item {
                 SegmentedColumn(
                     title = "Palette Style",
+                    outerCornerDp = cardCornerRadius,
                     items = listOf { shape ->
                         SegmentedDropdownItem(
                             title = "Style",
                             items = PaletteStyle.entries.map { it.label },
                             selectedIndex = PaletteStyle.entries.indexOf(paletteStyle),
                             shape = shape,
-                            icon = Icons.Rounded.Style,
+                            icon = AppIcons.Style,
                             onItemSelected = { index ->
                                 onSelectPaletteStyle(PaletteStyle.entries[index])
                             }
@@ -194,9 +199,52 @@ fun ThemeScreen(
             }
 
             item {
-                Spacer(
-                    modifier = Modifier.height(
-                        24.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+                SegmentedColumn(
+                    title = "Layout",
+                    outerCornerDp = cardCornerRadius,
+                    items = listOf(
+                        { shape ->
+                            SegmentedSwitchItem(
+                                title = "Floating Bottom Bar",
+                                subtitle = "Use a floating frosted capsule navigation bar",
+                                checked = floatingBottomBar,
+                                shape = shape,
+                                icon = AppIcons.Layers,
+                                onCheckedChange = onToggleFloatingBar
+                            )
+                        },
+                        { shape ->
+                            Surface(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = shape,
+                                color = MaterialTheme.colorScheme.surfaceContainerHigh
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = "Card Corner Radius",
+                                            style = MaterialTheme.typography.titleMedium
+                                        )
+                                        Text(
+                                            text = "${cardCornerRadius} dp",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+                                    }
+                                    Slider(
+                                        value = cardCornerRadius.toFloat(),
+                                        onValueChange = { onChangeCornerRadius(it.roundToInt()) },
+                                        valueRange = 10f..26f
+                                    )
+                                }
+                            }
+                        }
                     )
                 )
             }
@@ -205,7 +253,8 @@ fun ThemeScreen(
 }
 
 @Composable
-private fun ThemePreviewCard() {
+private fun ThemePreviewCard(cornerRadius: Int) {
+    val cardShape = RoundedCornerShape((cornerRadius * 0.65f).dp)
     Box(
         modifier = Modifier.fillMaxWidth(),
         contentAlignment = Alignment.Center
@@ -226,7 +275,7 @@ private fun ThemePreviewCard() {
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Surface(
-                        shape = RoundedCornerShape(10.dp),
+                        shape = cardShape,
                         color = MaterialTheme.colorScheme.secondaryContainer,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -256,7 +305,7 @@ private fun ThemePreviewCard() {
 
                     repeat(3) { idx ->
                         Surface(
-                            shape = RoundedCornerShape(8.dp),
+                            shape = cardShape,
                             color = if (idx == 0) {
                                 MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
                             } else {
@@ -307,10 +356,10 @@ private fun ThemeModeSelector(
     onSelect: (ThemeMode) -> Unit
 ) {
     val icons = mapOf(
-        ThemeMode.SYSTEM to Icons.Filled.Brightness4,
-        ThemeMode.LIGHT to Icons.Filled.Brightness7,
-        ThemeMode.DARK to Icons.Filled.Brightness3,
-        ThemeMode.AMOLED to Icons.Filled.Brightness1
+        ThemeMode.SYSTEM to AppIcons.BrightnessAuto,
+        ThemeMode.LIGHT to AppIcons.BrightnessLight,
+        ThemeMode.DARK to AppIcons.BrightnessDark,
+        ThemeMode.AMOLED to AppIcons.BrightnessAmoled
     )
 
     Column {
@@ -427,7 +476,7 @@ private fun ColorSwatchButton(
             }
             if (isSelected) {
                 Icon(
-                    imageVector = Icons.Rounded.Check,
+                    imageVector = Icons.Filled.Check,
                     contentDescription = null,
                     tint = palette.onPrimary,
                     modifier = Modifier

@@ -34,6 +34,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -47,6 +48,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
@@ -67,17 +69,18 @@ data class NavTabItem(
 fun FrostedBottomBar(
     items: List<NavTabItem>,
     selectedIndex: Int,
+    floating: Boolean,
     backdropLayer: GraphicsLayer?,
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val barShape = CircleShape
     val isDark = MaterialTheme.colorScheme.background.red < 0.5f
+    val barShape: Shape = if (floating) CircleShape else RectangleShape
     val glassTint = MaterialTheme.colorScheme.surfaceContainer.copy(
         alpha = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && backdropLayer != null) {
-            if (isDark) 0.52f else 0.62f
+            if (isDark) 0.50f else 0.60f
         } else {
-            0.84f
+            0.86f
         }
     )
     val rimBrush = Brush.verticalGradient(
@@ -90,29 +93,44 @@ fun FrostedBottomBar(
     var barOriginY by remember { mutableStateOf(0f) }
     var barOriginX by remember { mutableStateOf(0f) }
 
-    Box(
-        modifier = modifier
+    val outerModifier = if (floating) {
+        modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(horizontal = 44.dp, vertical = 12.dp),
+            .padding(horizontal = 44.dp, vertical = 12.dp)
+    } else {
+        modifier.fillMaxWidth()
+    }
+
+    Box(
+        modifier = outerModifier,
         contentAlignment = Alignment.Center
     ) {
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(64.dp)
+                .then(
+                    if (floating) {
+                        Modifier
+                            .height(64.dp)
+                            .shadow(
+                                elevation = 18.dp,
+                                shape = barShape,
+                                ambientColor = Color.Black.copy(alpha = 0.24f),
+                                spotColor = Color.Black.copy(alpha = 0.24f)
+                            )
+                            .clip(barShape)
+                    } else {
+                        Modifier
+                            .navigationBarsPadding()
+                            .height(68.dp)
+                    }
+                )
                 .onGloballyPositioned { coords ->
                     val pos = coords.positionInRoot()
                     barOriginX = pos.x
                     barOriginY = pos.y
                 }
-                .shadow(
-                    elevation = 18.dp,
-                    shape = barShape,
-                    ambientColor = Color.Black.copy(alpha = 0.24f),
-                    spotColor = Color.Black.copy(alpha = 0.24f)
-                )
-                .clip(barShape)
         ) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && backdropLayer != null) {
                 Canvas(
@@ -129,7 +147,13 @@ fun FrostedBottomBar(
                 modifier = Modifier
                     .fillMaxSize()
                     .background(glassTint)
-                    .border(width = 1.dp, brush = rimBrush, shape = barShape)
+                    .then(
+                        if (floating) {
+                            Modifier.border(width = 1.dp, brush = rimBrush, shape = barShape)
+                        } else {
+                            Modifier
+                        }
+                    )
                     .padding(4.dp)
             ) {
                 val innerWidth = this@BoxWithConstraints.maxWidth - 8.dp
@@ -213,10 +237,11 @@ fun FrostedBottomBar(
 fun SegmentedColumn(
     modifier: Modifier = Modifier,
     title: String = "",
+    outerCornerDp: Int = 18,
     items: List<@Composable (Shape) -> Unit>
 ) {
     if (items.isEmpty()) return
-    val outer = 18.dp
+    val outer = outerCornerDp.dp
     val inner = 4.dp
 
     Column(modifier = modifier) {
@@ -312,6 +337,30 @@ fun SegmentedItem(
             }
         }
     }
+}
+
+@Composable
+fun SegmentedSwitchItem(
+    title: String,
+    subtitle: String? = null,
+    checked: Boolean,
+    shape: Shape,
+    icon: ImageVector? = null,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    SegmentedItem(
+        title = title,
+        subtitle = subtitle,
+        shape = shape,
+        icon = icon,
+        trailing = {
+            Switch(
+                checked = checked,
+                onCheckedChange = onCheckedChange
+            )
+        },
+        onClick = { onCheckedChange(!checked) }
+    )
 }
 
 @Composable
