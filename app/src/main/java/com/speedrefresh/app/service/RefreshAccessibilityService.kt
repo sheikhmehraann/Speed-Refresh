@@ -155,7 +155,7 @@ class RefreshAccessibilityService : AccessibilityService() {
             val modeId = findModeIdForRate(targetRate)
             updateOverlayMode(modeId, targetRate)
             if (activeScenePkg != pkg || activeAppliedRate != targetRate) {
-                TranssionBinderBridge.applyScene(pkg, targetRate, modeId)
+                TranssionBinderBridge.applyScene(pkg, targetRate)
                 activeScenePkg = pkg
                 activeAppliedRate = targetRate
             }
@@ -178,22 +178,8 @@ class RefreshAccessibilityService : AccessibilityService() {
         }
         params.preferredDisplayModeId = modeId
         params.preferredRefreshRate = targetF
-        setHiddenRefreshRange(params, targetF)
         try {
             windowManager?.updateViewLayout(view, params)
-        } catch (_: Exception) {
-        }
-    }
-
-    private fun setHiddenRefreshRange(params: WindowManager.LayoutParams, rate: Float) {
-        try {
-            val minField = WindowManager.LayoutParams::class.java.getField("preferredMinDisplayRefreshRate")
-            minField.setFloat(params, rate)
-        } catch (_: Exception) {
-        }
-        try {
-            val maxField = WindowManager.LayoutParams::class.java.getField("preferredMaxDisplayRefreshRate")
-            maxField.setFloat(params, rate)
         } catch (_: Exception) {
         }
     }
