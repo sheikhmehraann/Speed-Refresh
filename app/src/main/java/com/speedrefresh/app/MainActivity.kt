@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.SnackbarHost
@@ -49,6 +48,7 @@ import com.speedrefresh.app.data.InstalledAppInfo
 import com.speedrefresh.app.data.PerAppStore
 import com.speedrefresh.app.data.RefreshRateController
 import com.speedrefresh.app.service.RefreshAccessibilityService
+import com.speedrefresh.app.ui.component.AppIcons
 import com.speedrefresh.app.ui.component.FrostedBottomBar
 import com.speedrefresh.app.ui.component.NavTabItem
 import com.speedrefresh.app.ui.screen.AppsScreen
@@ -185,8 +185,8 @@ private fun SpeedRefreshApp(
             ),
             NavTabItem(
                 label = "Apps",
-                selectedIcon = Icons.Filled.Apps,
-                unselectedIcon = Icons.Filled.Apps
+                selectedIcon = AppIcons.Layers,
+                unselectedIcon = AppIcons.Layers
             ),
             NavTabItem(
                 label = "Settings",
