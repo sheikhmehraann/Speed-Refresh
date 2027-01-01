@@ -129,6 +129,7 @@ fun buildKernelColorScheme(
             surfaceContainer = hslColor(baseHue, nSat, 0.12f),
             surfaceContainerHigh = hslColor(baseHue, nSat, 0.16f),
             surfaceContainerHighest = hslColor(baseHue, nSat, 0.20f),
+            surfaceBright = hslColor(baseHue, nSat, 0.22f),
             outline = hslColor(baseHue, nSat, 0.52f),
             outlineVariant = hslColor(baseHue, nSat, 0.26f)
         )
@@ -157,6 +158,7 @@ fun buildKernelColorScheme(
             surfaceContainer = hslColor(baseHue, nSat, 0.93f),
             surfaceContainerHigh = hslColor(baseHue, nSat, 0.90f),
             surfaceContainerHighest = hslColor(baseHue, nSat, 0.87f),
+            surfaceBright = Color.White,
             outline = hslColor(baseHue, nSat, 0.48f),
             outlineVariant = hslColor(baseHue, nSat, 0.78f)
         )
@@ -177,7 +179,8 @@ fun ColorScheme.amoledBackground(amoled: Boolean): ColorScheme =
         surfaceContainerLow = Color(0xFF0A0A0A),
         surfaceContainer = Color(0xFF111111),
         surfaceContainerHigh = Color(0xFF181818),
-        surfaceContainerHighest = Color(0xFF202020)
+        surfaceContainerHighest = Color(0xFF202020),
+        surfaceBright = Color(0xFF181818)
     )
 
 fun ColorScheme.toColorButtonPalette(): ColorButtonPalette = ColorButtonPalette(
@@ -207,6 +210,7 @@ private fun ColorScheme.animateAsState(): ColorScheme {
         surfaceContainer = animateColorAsState(surfaceContainer, spec, label = "sfc").value,
         surfaceContainerHigh = animateColorAsState(surfaceContainerHigh, spec, label = "sfch").value,
         surfaceContainerLow = animateColorAsState(surfaceContainerLow, spec, label = "sfcl").value,
+        surfaceBright = animateColorAsState(surfaceBright, spec, label = "sfb").value,
         onSurface = animateColorAsState(onSurface, spec, label = "osf").value,
         onSurfaceVariant = animateColorAsState(onSurfaceVariant, spec, label = "osfv").value
     )

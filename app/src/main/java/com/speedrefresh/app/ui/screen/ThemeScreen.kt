@@ -100,6 +100,7 @@ fun ThemeScreen(
 
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        containerColor = MaterialTheme.colorScheme.surfaceContainer,
         topBar = {
             LargeTopAppBar(
                 navigationIcon = {
@@ -117,8 +118,8 @@ fun ThemeScreen(
                     )
                 },
                 colors = TopAppBarDefaults.largeTopAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                    containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer
                 ),
                 windowInsets = WindowInsets.safeDrawing.only(
                     WindowInsetsSides.Top + WindowInsetsSides.Horizontal
@@ -126,7 +127,9 @@ fun ThemeScreen(
                 scrollBehavior = scrollBehavior
             )
         },
-        contentWindowInsets = WindowInsets(0, 0, 0, 0)
+        contentWindowInsets = WindowInsets.safeDrawing.only(
+            WindowInsetsSides.Top + WindowInsetsSides.Horizontal
+        )
     ) { innerPadding ->
         LazyColumn(
             modifier = Modifier
@@ -135,10 +138,9 @@ fun ThemeScreen(
             contentPadding = PaddingValues(
                 start = 16.dp,
                 end = 16.dp,
-                top = 8.dp,
                 bottom = 24.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
             ),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            verticalArrangement = Arrangement.spacedBy(13.dp)
         ) {
             item {
                 ThemePreviewCard(cornerRadius = cardCornerRadius)
@@ -217,7 +219,7 @@ fun ThemeScreen(
                             Surface(
                                 modifier = Modifier.fillMaxWidth(),
                                 shape = shape,
-                                color = MaterialTheme.colorScheme.surfaceContainerHigh
+                                color = MaterialTheme.colorScheme.surfaceBright
                             ) {
                                 Column(
                                     modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp)
@@ -309,7 +311,7 @@ private fun ThemePreviewCard(cornerRadius: Int) {
                             color = if (idx == 0) {
                                 MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
                             } else {
-                                MaterialTheme.colorScheme.surfaceContainerHigh
+                                MaterialTheme.colorScheme.surfaceBright
                             },
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -382,7 +384,7 @@ private fun ThemeModeSelector(
                     color = if (isSelected) {
                         MaterialTheme.colorScheme.secondaryContainer
                     } else {
-                        MaterialTheme.colorScheme.surfaceContainerHigh
+                        MaterialTheme.colorScheme.surfaceBright
                     },
                     onClick = { onSelect(mode) }
                 ) {

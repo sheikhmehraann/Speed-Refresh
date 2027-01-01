@@ -97,7 +97,7 @@ fun FrostedBottomBar(
         modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(horizontal = 44.dp, vertical = 12.dp)
+            .padding(horizontal = 28.dp, vertical = 10.dp)
     } else {
         modifier.fillMaxWidth()
     }
@@ -284,7 +284,7 @@ fun SegmentedItem(
     subtitle: String? = null,
     shape: Shape,
     icon: ImageVector? = null,
-    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceBright,
     trailing: (@Composable () -> Unit)? = null,
     onClick: (() -> Unit)? = null
 ) {
