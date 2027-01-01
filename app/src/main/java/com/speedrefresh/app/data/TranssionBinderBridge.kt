@@ -29,7 +29,7 @@ object TranssionBinderBridge {
             ?: return Result.failure(IllegalStateException("Display binder service unavailable"))
 
         val gameBundle = Bundle().apply {
-            putString("scene", "game_scene")
+            putString("scene_name", "game_scene")
             putInt("game_state", if (rate > 0) 1 else 0)
             if (rate > 0) {
                 putInt("game_refresh_rate", rate)
@@ -44,14 +44,14 @@ object TranssionBinderBridge {
 
         if (rate >= 144) {
             val peakBundle = Bundle().apply {
-                putString("scene", "auto_peak_144_scene")
+                putString("scene_name", "auto_peak_144_scene")
                 putInt("game_state", 1)
                 putString("pkg_name", packageName)
             }
             transactUpdateScene(binder, peakBundle)
         } else if (rate > 0) {
             val restoreBundle = Bundle().apply {
-                putString("scene", "auto_peak_144_scene")
+                putString("scene_name", "auto_peak_144_scene")
                 putInt("game_state", 2)
                 putString("pkg_name", packageName)
             }
@@ -66,14 +66,14 @@ object TranssionBinderBridge {
             ?: return Result.failure(IllegalStateException("Display binder service unavailable"))
 
         val gameBundle = Bundle().apply {
-            putString("scene", "game_scene")
+            putString("scene_name", "game_scene")
             putInt("game_state", 0)
             putString("pkg_name", packageName)
         }
         val result = transactUpdateScene(binder, gameBundle)
 
         val restoreBundle = Bundle().apply {
-            putString("scene", "auto_peak_144_scene")
+            putString("scene_name", "auto_peak_144_scene")
             putInt("game_state", 2)
             putString("pkg_name", packageName)
         }
