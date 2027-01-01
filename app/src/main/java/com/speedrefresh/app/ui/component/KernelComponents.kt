@@ -132,7 +132,7 @@ fun FrostedBottomBar(
                     .border(width = 1.dp, brush = rimBrush, shape = barShape)
                     .padding(4.dp)
             ) {
-                val innerWidth = maxWidth - 8.dp
+                val innerWidth = this@BoxWithConstraints.maxWidth - 8.dp
                 val tabWidth = innerWidth / items.size
                 val indicatorOffset by animateDpAsState(
                     targetValue = tabWidth * selectedIndex,
