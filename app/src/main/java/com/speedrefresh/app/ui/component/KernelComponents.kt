@@ -237,7 +237,7 @@ fun FrostedBottomBar(
 fun SegmentedColumn(
     modifier: Modifier = Modifier,
     title: String = "",
-    outerCornerDp: Int = 18,
+    outerCornerDp: Int = 16,
     items: List<@Composable (Shape) -> Unit>
 ) {
     if (items.isEmpty()) return
@@ -251,7 +251,7 @@ fun SegmentedColumn(
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(start = 14.dp, bottom = 8.dp)
+                modifier = Modifier.padding(start = 16.dp, bottom = 8.dp)
             )
         }
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -299,43 +299,39 @@ fun SegmentedItem(
         shape = shape,
         color = containerColor
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 18.dp, vertical = 15.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            if (icon != null) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(22.dp)
-                )
-                Spacer(modifier = Modifier.width(16.dp))
-            }
-            Column(modifier = Modifier.weight(1f)) {
+        androidx.compose.material3.ListItem(
+            headlineContent = {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface
+                    style = MaterialTheme.typography.bodyLarge
                 )
-                if (!subtitle.isNullOrEmpty()) {
-                    Spacer(modifier = Modifier.height(2.dp))
+            },
+            supportingContent = if (!subtitle.isNullOrEmpty()) {
+                {
                     Text(
                         text = subtitle,
-                        style = MaterialTheme.typography.bodySmall,
+                        style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-            }
-            if (trailing != null) {
-                Spacer(modifier = Modifier.width(12.dp))
-                Box(contentAlignment = Alignment.Center) {
-                    trailing()
+            } else null,
+            leadingContent = if (icon != null) {
+                {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null
+                    )
                 }
-            }
-        }
+            } else null,
+            trailingContent = trailing,
+            colors = androidx.compose.material3.ListItemDefaults.colors(
+                containerColor = Color.Transparent,
+                headlineColor = MaterialTheme.colorScheme.onSurface,
+                supportingColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                leadingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                trailingIconColor = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        )
     }
 }
 

@@ -1,5 +1,6 @@
 package com.speedrefresh.app.ui.screen
 
+import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -205,6 +206,37 @@ fun HomeScreen(
                         )
                     }
                 }
+            )
+
+            SegmentedColumn(
+                title = "Device",
+                outerCornerDp = cardCornerRadius,
+                items = listOf(
+                    { shape ->
+                        SegmentedItem(
+                            title = "Device Model",
+                            subtitle = "${Build.MANUFACTURER} ${Build.MODEL}",
+                            shape = shape,
+                            icon = AppIcons.Layers
+                        )
+                    },
+                    { shape ->
+                        SegmentedItem(
+                            title = "Android Version",
+                            subtitle = "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})",
+                            shape = shape,
+                            icon = AppIcons.Terminal
+                        )
+                    },
+                    { shape ->
+                        SegmentedItem(
+                            title = "Display Modes",
+                            subtitle = "${displayInfo.modeCount} hardware modes reported",
+                            shape = shape,
+                            icon = AppIcons.Speed
+                        )
+                    }
+                )
             )
 
             Spacer(
