@@ -24,7 +24,7 @@ object TranssionBinderBridge {
 
     fun isAvailable(): Boolean = getDisplayBinder() != null
 
-    fun applyScene(packageName: String, rate: Int): Result<Unit> {
+    fun applyScene(packageName: String, rate: Int, modeId: Int = 1): Result<Unit> {
         val binder = getDisplayBinder()
             ?: return Result.failure(IllegalStateException("Display binder service unavailable"))
 
@@ -32,7 +32,7 @@ object TranssionBinderBridge {
             putString("scene", "game_scene")
             putInt("game_state", if (rate > 0) 1 else 0)
             if (rate > 0) {
-                putInt("game_refresh_rate", rate)
+                putInt("game_refresh_rate", modeId)
             }
             putString("pkg_name", packageName)
         }

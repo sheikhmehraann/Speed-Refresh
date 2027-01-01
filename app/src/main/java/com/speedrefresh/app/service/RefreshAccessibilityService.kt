@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.graphics.PixelFormat
 import android.hardware.display.DisplayManager
+import android.os.Build
 import android.provider.Settings
 import android.text.TextUtils
 import android.view.Display
@@ -153,14 +154,14 @@ class RefreshAccessibilityService : AccessibilityService() {
 
         if (targetRate > 0) {
             val modeId = findModeIdForRate(targetRate)
-            updateOverlayMode(modeId)
+            updateOverlayMode(modeId, targetRate)
             if (activeScenePkg != pkg || activeAppliedRate != targetRate) {
-                TranssionBinderBridge.applyScene(pkg, targetRate)
+                TranssionBinderBridge.applyScene(pkg, targetRate, modeId)
                 activeScenePkg = pkg
                 activeAppliedRate = targetRate
             }
         } else {
-            updateOverlayMode(0)
+            updateOverlayMode(0, 0)
             if (activeScenePkg.isNotEmpty()) {
                 TranssionBinderBridge.clearScene(activeScenePkg)
                 activeScenePkg = ""
@@ -169,11 +170,22 @@ class RefreshAccessibilityService : AccessibilityService() {
         }
     }
 
-    private fun updateOverlayMode(modeId: Int) {
+    private fun updateOverlayMode(modeId: Int, targetRate: Int) {
         val view = overlayView ?: return
         val params = overlayParams ?: return
-        if (params.preferredDisplayModeId == modeId) return
+        val targetF = if (targetRate > 0) targetRate.toFloat() else 0f
+        val rangeChanged = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            params.preferredMinDisplayRefreshRate != targetF ||
+                params.preferredMaxDisplayRefreshRate != targetF
+        } else {
+            false
+        }
+        if (params.preferredDisplayModeId == modeId && !rangeChanged) return
         params.preferredDisplayModeId = modeId
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            params.preferredMinDisplayRefreshRate = targetF
+            params.preferredMaxDisplayRefreshRate = targetF
+        }
         try {
             windowManager?.updateViewLayout(view, params)
         } catch (_: Exception) {
